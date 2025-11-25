@@ -1,5 +1,6 @@
 package com.example.skiff;
 
+
 import android.os.Bundle;
 import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
@@ -8,12 +9,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
-import com.example.skiff.RequestAdapter;
-import com.example.skiff.Request;
-
-// ⚠️ ВАЖНО: Убедитесь, что вы импортировали свой RequestAdapter
-import com.example.skiff.RequestAdapter; // <-- ДОБАВЬТЕ ЭТОТ ИМПОРТ!
-import com.example.skiff.Request; // <-- И ЭТОТ ТОЖЕ, если еще не импортирован
 
 public class StatisticsActivity extends AppCompatActivity {
 
@@ -44,7 +39,6 @@ public class StatisticsActivity extends AppCompatActivity {
         rvActiveRequests.setLayoutManager(new LinearLayoutManager(this));
         rvCompletedRequests.setLayoutManager(new LinearLayoutManager(this));
 
-        // Если RequestAdapter требует слушателя, передайте null, если не нужно
         activeAdapter = new RequestAdapter(new ArrayList<>(), null);
         completedAdapter = new RequestAdapter(new ArrayList<>(), null);
 
@@ -53,8 +47,7 @@ public class StatisticsActivity extends AppCompatActivity {
     }
 
     private void loadStatistics() {
-        Executors.newSingleThreadExecutor().execute(() -> {
-            List<Request> allRequests = dbHelper.getAllRequests();
+        Executors.newSingleThreadExecutor().execute(() -> {List<Request> allRequests = dbHelper.getAllRequests();
             List<Request> activeRequests = dbHelper.getRequestsByStatus("В работе");
             List<Request> completedRequests = dbHelper.getRequestsByStatus("Выполнено");
 

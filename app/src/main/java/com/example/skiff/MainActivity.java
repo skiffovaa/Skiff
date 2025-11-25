@@ -1,5 +1,6 @@
 package com.example.skiff;
 
+
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -120,111 +121,17 @@ public class MainActivity extends AppCompatActivity implements RequestAdapter.On
 
     private void updateDateTime() {
         SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.getDefault());
-        String currentDateTime = sdf.format(new Date());
-        tvDateTime.setText(currentDateTime);
+        String currentDateTime = sdf.format(new Date());         tvDateTime.setText(currentDateTime);     }          private void loadRequests() {         Executors.newSingleThreadExecutor().execute(() -> {             List<Request> repairRequests = dbHelper.getRequestsByType("Ремонт компьютера");             List<Request> otherRequests = dbHelper.getRequestsByType("Другие услуги");                          runOnUiThread(() -> {                 repairAdapter.updateData(repairRequests);                 otherAdapter.updateData(otherRequests);                                  emptyRepairView.setVisibility(repairRequests.isEmpty() ? View.VISIBLE : View.GONE);                 emptyOtherView.setVisibility(otherRequests.isEmpty() ? View.VISIBLE : View.GONE);             });         });     }          private void sortRequests(String type, int sortBy) {         Executors.newSingleThreadExecutor().execute(() -> {             List<Request> requests = type.equals("repair") ?                  dbHelper.getRequestsByType("Ремонт компьютера") :                  dbHelper.getRequestsByType("Другие услуги");                          switch (sortBy) {                 case 0:                     Collections.sort(requests, (r1, r2) -> compareDates(r2.getDate(), r1.getDate()));                     break;                 case 1:                     Collections.sort(requests, (r1, r2) -> compareDates(r1.getDate(), r2.getDate()));                     break;                 case 2:                     Collections.sort(requests, (r1, r2) -> r1.getClientName().compareToIgnoreCase(r2.getClientName()));                     break;                 case 3:                     Collections.sort(requests, (r1, r2) -> r2.getClientName().compareToIgnoreCase(r1.getClientName()));                     break;                 case 4:                     Collections.sort(requests, (r1, r2) -> r1.getStatus().compareToIgnoreCase(r2.getStatus()));                     break;             }                          runOnUiThread(() -> {                 if (type.equals("repair")) {                     repairAdapter.updateData(requests);                     emptyRepairView.setVisibility(requests.isEmpty() ? View.VISIBLE : View.GONE);                 } else {                     otherAdapter.updateData(requests);                     emptyOtherView.setVisibility(requests.isEmpty() ? View.VISIBLE : View.GONE);                 }             });         });     }          private int compareDates(String date1, String date2) {         try {             SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());             Date d1 = sdf.parse(date1);             Date d2 = sdf.parse(date2);             return d1.compareTo(d2);         } catch (Exception e) {             return 0;         }     }          private void logoutUser() {         SharedPreferences.Editor editor = sharedPreferences.edit();         editor.putBoolean("is_logged_in", false);         editor.remove("user_email");         editor.apply();                  Intent intent = new Intent(this, LoginActivity.class);         startActivity(intent);         finish();     }          @Override     public void onItemClick(Request request) {         Intent intent = new Intent(this, RequestDetailActivity.class);         intent.putExtra("request_id", request.getId());         startActivity(intent);     }          @Override     public void onStatusClick(Request request) {         String newStatus = request.getStatus().equals("В работе") ? "Выполнено" : "В работе";                  Executors.newSingleThreadExecutor().execute(() -> {             if (newStatus.equals("Выполнено")) {                 SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());                 SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());                 String completionDate = dateFormat.format(new Date());                 String completionTime = timeFormat.format(new Date());                                  dbHelper.updateRequestStatus(request.
+            getId(), newStatus, completionDate, completionTime);
+    } else {
+        dbHelper.updateRequestStatus(request.getId(), newStatus, null, null);
     }
 
-    private void loadRequests() {
-        Executors.newSingleThreadExecutor().execute(() -> {
-            List<Request> repairRequests = dbHelper.getRequestsByType("Ремонт компьютера");
-            List<Request> otherRequests = dbHelper.getRequestsByType("Другие услуги");
-
-            runOnUiThread(() -> {
-                repairAdapter.updateData(repairRequests);
-                otherAdapter.updateData(otherRequests);
-
-                emptyRepairView.setVisibility(repairRequests.isEmpty() ? View.VISIBLE : View.GONE);
-                emptyOtherView.setVisibility(otherRequests.isEmpty() ? View.VISIBLE : View.GONE);
-            });
+        runOnUiThread(() -> {
+            loadRequests();
+            Toast.makeText(MainActivity.this, "Статус обновлен", Toast.LENGTH_SHORT).show();
         });
-    }
-
-    private void sortRequests(String type, int sortBy) {
-        Executors.newSingleThreadExecutor().execute(() -> {
-            List<Request> requests = type.equals("repair") ?
-                    dbHelper.getRequestsByType("Ремонт компьютера") :
-                    dbHelper.getRequestsByType("Другие услуги");
-
-            switch (sortBy) {
-                case 0:
-                    Collections.sort(requests, (r1, r2) -> compareDates(r2.getDate(), r1.getDate()));
-                    break;
-                case 1:
-                    Collections.sort(requests, (r1, r2) -> compareDates(r1.getDate(), r2.getDate()));
-                    break;
-                case 2:
-                    Collections.sort(requests, (r1, r2) -> r1.getClientName().compareToIgnoreCase(r2.getClientName()));
-                    break;
-                case 3:
-                    Collections.sort(requests, (r1, r2) -> r2.getClientName().compareToIgnoreCase(r1.getClientName()));
-                    break;
-                case 4:
-                    Collections.sort(requests, (r1, r2) -> r1.getStatus().compareToIgnoreCase(r2.getStatus()));
-                    break;
-            }
-
-            runOnUiThread(() -> {
-                if (type.equals("repair")) {
-                    repairAdapter.updateData(requests);
-                    emptyRepairView.setVisibility(requests.isEmpty() ? View.VISIBLE : View.GONE);
-                } else {
-                    otherAdapter.updateData(requests);
-                    emptyOtherView.setVisibility(requests.isEmpty() ? View.VISIBLE : View.GONE);
-                }
-            });
-        });
-    }
-
-    private int compareDates(String date1, String date2) {
-        try {
-            SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
-            Date d1 = sdf.parse(date1);
-            Date d2 = sdf.parse(date2);
-            return d1.compareTo(d2);
-        } catch (Exception e) {
-            return 0;
-        }
-    }
-
-    private void logoutUser() {
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-        editor.putBoolean("is_logged_in", false);
-        editor.remove("user_email");
-        editor.apply();
-
-        Intent intent = new Intent(this, LoginActivity.class);
-        startActivity(intent);
-        finish();
-    }
-
-    @Override
-    public void onItemClick(Request request) {
-        Intent intent = new Intent(this, RequestDetailActivity.class);
-        intent.putExtra("request_id", request.getId());
-        startActivity(intent);
-    }
-
-    @Override
-    public void onStatusClick(Request request) {
-        String newStatus = request.getStatus().equals("В работе") ? "Выполнено" : "В работе";
-
-        Executors.newSingleThreadExecutor().execute(() -> {
-            if (newStatus.equals("Выполнено")) {
-                SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
-                SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
-                String completionDate = dateFormat.format(new Date());
-                String completionTime = timeFormat.format(new Date());
-
-                dbHelper.updateRequestStatus(request.getId(), newStatus, completionDate, completionTime);
-            } else {
-                dbHelper.updateRequestStatus(request.getId(), newStatus, null, null);
-            }
-
-            runOnUiThread(() -> {
-                loadRequests();
-                Toast.makeText(MainActivity.this, "Статус обновлен", Toast.LENGTH_SHORT).show();
-            });
-        });
+    });
     }
 
     @Override
